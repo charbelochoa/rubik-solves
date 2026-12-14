@@ -101,3 +101,17 @@ dialog{width:min(465px,calc(100% - 28px));max-height:90dvh;overflow:auto;padding
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{body{background:white;font-size:10pt}.wrap{width:100%}.site-header,footer,.resource-bar,.skip,dialog,.card-go,.hero{display:none!important}.resource-stage{break-before:page;margin:0}.resource-stage:first-of-type{break-before:auto}.case-card{break-inside:avoid}.resource-stage .case-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.case-art{height:90px}.case-art img{height:75px;width:75px}.case-body{padding:6px}.case-body h4,.case-body code{font-size:9pt}.family-section h3{break-after:avoid}*{print-color-adjust:exact}}
 
+
+/* Cronómetro: una superficie blanca, sin tarjetas ni distracciones. */
+.timer-page{background:#fff;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.timer-page .site-header{flex:none}
+.timer-page>main{flex:1;display:grid;place-items:center;padding-block:24px}
+.timer-page>footer{display:none}
+.timer-stage{width:100%;text-align:center;display:grid;justify-items:center;gap:12px}
+.timer-surface{display:grid;place-items:center;width:100%;min-height:clamp(140px,32vh,280px);padding:12px 0;border:0;border-radius:12px;background:#fff;color:#151515;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.timer-value{display:block;font-size:clamp(3rem,16vw,12rem);font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.055em}
+.timer-surface[data-state=armed]{color:var(--green)}
+.timer-hint{color:var(--muted);font-size:14px;min-height:1.6em}
+.timer-touch-hint{display:none;color:var(--muted);font-size:12px}
+@media(pointer:coarse){.timer-touch-hint{display:block}}
+@media(max-width:540px){.header-inner nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.header-inner nav a{min-height:36px}}
