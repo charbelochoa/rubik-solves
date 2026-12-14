@@ -1,0 +1,13 @@
+/* Cronometro: estilos criticos independientes de la cache del CSS comun. */
+.timer-page{margin:0;background:#fff;color:#151515;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.timer-page .site-header{flex:none}
+.timer-page>main{flex:1;min-height:0;display:grid;place-items:center;padding-block:24px}
+.timer-page>footer{display:none}
+.timer-stage{width:100%;text-align:center;display:grid;justify-items:center;gap:12px}
+.timer-surface{display:grid;place-items:center;width:100%;min-height:clamp(120px,30vh,280px);padding:12px 0;border:0;border-radius:12px;background:#fff;color:#151515;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.timer-value{display:block;font-family:Roboto,Arial,sans-serif;font-size:clamp(3rem,17vw,14rem);font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.055em;white-space:nowrap}
+.timer-surface[data-state=armed]{color:#07755c}
+.timer-hint{color:#59696c;font-size:14px;min-height:1.6em;margin:0}
+.timer-touch-hint{display:none;color:#59696c;font-size:12px;margin:0}
+@media(pointer:coarse){.timer-touch-hint{display:block}}
+@media(max-width:540px){.timer-page .header-inner nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.timer-page .header-inner nav a{min-height:36px}}
