@@ -3,6 +3,8 @@ import {slug,title,imageURL} from './catalog.mjs';
 import {FACES,COLORS,colorNames,SOLVED,setup,apply,tokens,turn,inverse,caseHint,describeTurn,createRecognizer} from './cube.mjs';
 import {icon} from './illustrations.mjs';
 import {createCubeView} from './vista.mjs';
+import {crossEngine} from './cross.mjs';
+import {normalize,validate,crossDone} from './cube.mjs';
 const $=s=>document.querySelector(s);
 const cases=await loadCases(), recognize=createRecognizer(cases);
 const cubeView=createCubeView($('#cube'));
@@ -64,15 +66,21 @@ $('#sequence-form').onsubmit=e=>{
   }catch(err){$('#edit-status').textContent=err.message;}
 };
 $('#reset').onclick=()=>{yaw=35;pitch=26;edit(SOLVED,'Cubo resuelto.');};
-function identify() {
+function identify(crossOnly=false) {
   stop();clearPlayer();playback=null;$('#edit-status').textContent='';
-  const result=recognize(state),box=$('#recognition');
+  let result; const box=$('#recognition');
+  if(crossOnly || (state[4]==='U' && state[31]==='D' && !crossDone(normalize(state)))) {
+    try {
+      const moves=crossEngine.solve(state);
+      result=moves.length?{alg:moves.join(' '),cross:true,message:'Solución óptima: '+moves.length+' giros HTM. Mantén el amarillo arriba y el blanco abajo.'}:{message:'Cruz blanca completa y alineada con los cuatro centros laterales.'};
+    } catch(err){result={error:err.message};}
+  } else result=recognize(state);
   if(!result.alg) {box.innerHTML='<p class="feedback'+(result.error?' error':'')+'"></p>';box.firstChild.textContent=result.error||result.message;return;}
   const moves=tokens(result.alg), states=[state];
   for(const m of moves) states.push(turn(states.at(-1),m));
   playback={result,moves,states,step:0};
   const c=result.case;
-  box.innerHTML=`<div class="recognition-head"><span class="eyebrow">${c?c.stage+' · '+c.code:'AJUSTE FINAL'}</span><h3>${c?title(c):'Alinear la capa superior'}</h3></div><p>${c?caseHint(c):result.message}</p>${result.prep?`<p class="prep"><b>Preparación</b> <code>${result.prep}</code>. ${result.extraction?'Libera primero la pieza atrapada y coloca el par frente a ti.':'Coloca el patrón en la orientación del diagrama.'}</p>`:''}<div class="moves" aria-label="Ir a un movimiento"></div>`;
+  box.innerHTML=`<div class="recognition-head"><span class="eyebrow">${c?c.stage+' · '+c.code:result.cross?'CRUZ BLANCA':'AJUSTE FINAL'}</span><h3>${c?title(c):result.cross?'Solución óptima de la cruz':'Alinear la capa superior'}</h3></div><p>${c?caseHint(c):result.message}</p>${result.prep?`<p class="prep"><b>Preparación</b> <code>${result.prep}</code>. ${result.extraction?'Libera primero la pieza atrapada y coloca el par frente a ti.':'Coloca el patrón en la orientación del diagrama.'}</p>`:''}<div class="moves" aria-label="Ir a un movimiento"></div>`;
   const transport=$('#transport');
   transport.hidden=false;
   transport.innerHTML=`<div class="player"><button id="prev" class="icon-btn" aria-label="Movimiento anterior">${icon('back')}</button><button class="btn primary" id="play"></button><button id="next" class="icon-btn" aria-label="Movimiento siguiente">${icon('chevron')}</button></div><div class="step-info"><strong id="step-count"></strong><p id="step-help"></p></div>`;
@@ -121,6 +129,22 @@ function revealCube() {
   if(matchMedia('(max-width:720px)').matches) viewport.scrollIntoView({block:'start',behavior:'instant'});
 }
 $('#identify').onclick=()=>{identify();if(playback) revealCube();};
+// Independent cross practice; the existing case library is unchanged.
+const crossPanel=document.createElement('section');
+crossPanel.className='panel control-panel';
+crossPanel.id='cross-trainer';
+crossPanel.innerHTML=`<span class="eyebrow">ENTRENAMIENTO · CFOP</span><h2>Cruz blanca</h2><p>Amarillo arriba, azul de frente. Practica con tu cubo físico o con los botones del laboratorio.</p><label>Dificultad<select id="cross-level"><option value="2,4">Inicial · 2–4 giros óptimos</option><option value="5,6" selected>Media · 5–6 giros óptimos</option><option value="7,8">Avanzada · 7–8 giros óptimos</option></select></label><div class="input-row" style="flex-wrap:wrap;margin-top:12px"><button class="btn primary" id="cross-new">Nuevo reto</button><button class="btn outline" id="cross-hint">Ver solución óptima</button></div><p id="cross-scramble" style="font-family:var(--mono);overflow-wrap:anywhere" aria-live="polite"></p><div id="cross-clock" style="font:600 clamp(34px,5vw,56px) var(--mono);text-align:center;font-variant-numeric:tabular-nums">0.00</div><div class="input-row" style="flex-wrap:wrap"><button class="btn primary" id="cross-start">Iniciar</button><button class="btn outline" id="cross-stop" disabled>Detener</button></div><p id="cross-feedback" role="status">Inspecciona antes de iniciar. La cruz debe coincidir también con los centros laterales.</p>`;
+$('.lab-side').prepend(crossPanel);
+let crossStart=null,crossFrame=0,crossBest=null;
+function crossTick(){if(crossStart===null)return;$('#cross-clock').textContent=((performance.now()-crossStart)/1000).toFixed(2);crossFrame=requestAnimationFrame(crossTick);}
+function crossStop(){if(crossStart===null)return;const seconds=(performance.now()-crossStart)/1000;crossStart=null;cancelAnimationFrame(crossFrame);$('#cross-clock').textContent=seconds.toFixed(2);$('#cross-start').disabled=false;$('#cross-stop').disabled=true;$('#cross-feedback').textContent='Tiempo: '+seconds.toFixed(2)+' s. Comprueba las cuatro aristas y sus centros en tu cubo físico.';}
+$('#cross-start').onclick=()=>{if(crossStart!==null)return;crossStart=performance.now();$('#cross-start').disabled=true;$('#cross-stop').disabled=false;crossTick();};
+$('#cross-stop').onclick=crossStop;
+$('#cross-new').onclick=()=>{
+  crossStop();$('#cross-clock').textContent='0.00';
+  try{const [min,max]=$('#cross-level').value.split(',').map(Number);const challenge=crossEngine.scramble(SOLVED,min,max);crossBest=challenge.optimal;yaw=35;pitch=26;mode(false);edit(challenge.state,'Reto de cruz cargado.');$('#cross-scramble').textContent='Mezcla: '+challenge.moves.join(' ');$('#cross-feedback').textContent='Aplica la mezcla desde un cubo resuelto. Inspecciona las cuatro aristas blancas antes de iniciar.';}catch(err){$('#cross-feedback').textContent=err.message;}
+};
+$('#cross-hint').onclick=()=>{crossStop();identify(true);if(crossBest!==null)$('#cross-feedback').textContent='El reto inicial tiene un mínimo de '+crossBest+' giros. La solución mostrada parte del estado actual del cubo virtual.';};
 palette();choices();
 const initial=cases.find(c=>slug(c)===new URLSearchParams(location.search).get('caso'));
 if(initial) load(initial);else showCube();
